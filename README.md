@@ -208,9 +208,9 @@ exchange key is encrypted with a key from the password using
 **PBKDF2-HMAC-SHA256, random 16-byte salt, 20000 iterations**. Both keys are
 stored in ESPHome preferences in a versioned record (magic, version, length,
 SHA-256 checksum). On a classic ESP32 at 240 MHz (ESPHome 2026.12.2) the key
-derivation takes about 8 to 9 s: the first boot, and every `/activate` and
-`/deactivate`, take that long. The component feeds the task watchdog during
-the first boot, and `dump_config` shows the setup time.
+derivation takes about 2 s, so every `/activate` and `/deactivate` takes about
+2 s, and the first boot also generates the two keys. The component feeds the
+task watchdog during the first boot, and `dump_config` shows the setup time.
 
 The build succeeds without `initial_password`, but a blank device then does
 not start the Tang server. Every Tang path returns `503`. Only the device log
@@ -366,7 +366,8 @@ re-runs itself in `nix shell`. It never skips: a missing tool is an error. Set
 `build-tests/` after a run.
 
 What is covered: seed derivation (deterministic, distinct, pinned known
-answers), HKDF and PBKDF2 vectors, SHA-1 and SHA-256 thumbprints against
+answers), HKDF and PBKDF2 vectors, PBKDF2 against one library HMAC per
+iteration on random inputs, SHA-1 and SHA-256 thumbprints against
 `jose jwk thp`, `/adv` JWS verified by `jose jws ver`, ECMR recovery against an
 independent `jose jwk exc`, invalid client points, deactivate with a wrong
 password, corrupt and foreign records, reset token, body buffer reset, and
