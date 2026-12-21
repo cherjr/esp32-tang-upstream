@@ -97,8 +97,8 @@ Experimental. Verified on a host (see Tests): the core against mbedTLS 3.x,
 ESP32-C6 (M5Stack NanoC6) and classic ESP32 (M5Stack Atom), ESPHome 2026.9.1,
 ESP-IDF framework. On the C6 with Bluetooth proxy and web server the app used
 about 87% of a 1.75 MB app partition. Password mode on two classic ESP32
-boards (M5Stack Atom, ESPHome 2026.12.2): the first boot took 6.4 and 7.9 s,
-and `/activate` and `/deactivate` 7 to 9 s each (see
+boards (M5Stack Atom, ESPHome 2026.12.2): `/activate` and `/deactivate` take
+2.3 to 3 s each over HTTP, and the first boot took 2.5 s on one of them (see
 [Provisioning and runtime images](#provisioning-and-runtime-images)). Do a
 live Clevis test on your device before you rely on it.
 
@@ -211,9 +211,10 @@ exchange key is encrypted with a key from the password using
 **PBKDF2-HMAC-SHA256, random 16-byte salt, 20000 iterations**. Both keys are
 stored in ESPHome preferences in a versioned record (magic, version, length,
 SHA-256 checksum). On a classic ESP32 at 240 MHz (ESPHome 2026.12.2) the key
-derivation takes about 6 to 9 s: the first boot, and every `/activate` and
-`/deactivate`, take that long. The component feeds the task watchdog during
-the first boot, and `dump_config` shows the setup time.
+derivation takes about 2 to 2.6 s, so every `/activate` and `/deactivate`
+takes that long, and the first boot (which also generates the two keys) about
+2.5 s. The component feeds the task watchdog during the first boot, and
+`dump_config` shows the setup time.
 
 The build succeeds without `initial_password`, but a blank device then does
 not start the Tang server. Every Tang path returns `503`. Only the device log
@@ -241,7 +242,7 @@ also remains in `secrets.yaml` and the ESPHome build folder on the build host.
 - Wrong passwords on `/activate` and `/deactivate` back off: 1 s after the
   first failure, doubling, at most 5 min (`429`). The counter lives in RAM.
 - The ESPHome web server handles one request at a time. While `/activate` or
-  `/deactivate` runs PBKDF2 (7 to 9 s on a classic ESP32), `/adv`, `/rec` and
+  `/deactivate` runs PBKDF2 (2 to 3 s on a classic ESP32), `/adv`, `/rec` and
   the web UI wait. The back-off check runs before PBKDF2, so repeated wrong
   passwords cannot keep the server busy.
 - A stored record that fails validation (corrupt, other format, older
@@ -373,7 +374,8 @@ re-runs itself in `nix shell`. It never skips: a missing tool is an error. Set
 `build-tests/` after a run.
 
 What is covered: seed derivation (deterministic, distinct, pinned known
-answers), HKDF and PBKDF2 vectors, SHA-1 and SHA-256 thumbprints against
+answers), HKDF and PBKDF2 vectors, PBKDF2 against one library HMAC per
+iteration on random inputs, SHA-1 and SHA-256 thumbprints against
 `jose jwk thp`, `/adv` JWS verified by `jose jws ver`, ECMR recovery against an
 independent `jose jwk exc`, invalid client points, deactivate with a wrong
 password, corrupt and foreign records, reset token, body buffer reset, and
